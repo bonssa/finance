@@ -287,14 +287,11 @@
                         <!-- Panel Bulan -->
                         <div>
                             <div class="flex flex-col mb-4 gap-2">
-                                <h3 class="font-bold text-md text-blue-400"><i class="fas fa-calendar-day mr-2"></i>Top 10 Bulan Ini</h3>
+                                <h3 class="font-bold text-md text-blue-400"><i class="fas fa-calendar-day mr-2"></i>Top 10 Bulan Terpilih</h3>
                                 <div class="flex flex-wrap gap-2">
-                                    <select id="top-month-sort" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
+                                    <select id="top-month-sort" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="window.renderTop10()">
                                         <option value="qty">Kuantiti Terbanyak</option>
                                         <option value="profit">Profit Tertinggi</option>
-                                    </select>
-                                    <select id="top-month-filter" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
-                                        <!-- Options populated by JS -->
                                     </select>
                                 </div>
                             </div>
@@ -305,14 +302,11 @@
                         <!-- Panel Tahun -->
                         <div>
                             <div class="flex flex-col mb-4 gap-2">
-                                <h3 class="font-bold text-md text-yellow-400"><i class="fas fa-calendar-alt mr-2"></i>Top 10 Tahun Ini</h3>
+                                <h3 class="font-bold text-md text-yellow-400"><i class="fas fa-calendar-alt mr-2"></i>Top 10 Tahun Terpilih</h3>
                                 <div class="flex flex-wrap gap-2">
-                                    <select id="top-year-sort" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
+                                    <select id="top-year-sort" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="window.renderTop10()">
                                         <option value="qty">Kuantiti Terbanyak</option>
                                         <option value="profit">Profit Tertinggi</option>
-                                    </select>
-                                    <select id="top-year-filter" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
-                                        <!-- Options populated by JS -->
                                     </select>
                                 </div>
                             </div>
@@ -729,22 +723,12 @@
         window.initYears = () => {
             const currentYear = new Date().getFullYear();
             const yearSelect = document.getElementById('filter-year');
-            const topYear = document.getElementById('top-year-filter');
             
             let options = '<option value="all">Semua Tahun</option>';
-            let topOptions = '';
             for(let i=0; i<=10; i++) {
                 options += `<option value="${currentYear + i}">${currentYear + i}</option>`;
-                topOptions += `<option value="${currentYear + i}" ${i===0?'selected':''}>${currentYear + i}</option>`;
             }
             yearSelect.innerHTML = options;
-            topYear.innerHTML = topOptions;
-
-            let monthOpt = '';
-            window.months.forEach((m, idx) => {
-                monthOpt += `<option value="${idx}" ${idx === new Date().getMonth() ? 'selected' : ''}>${m}</option>`;
-            });
-            document.getElementById('top-month-filter').innerHTML = monthOpt;
         };
 
         window.onload = () => {
@@ -984,8 +968,8 @@
         };
 
         window.renderTop10 = () => {
-            const m = document.getElementById('top-month-filter').value;
-            const y = document.getElementById('top-year-filter').value;
+            const m = document.getElementById('filter-month').value;
+            const y = document.getElementById('filter-year').value;
             const sortM = document.getElementById('top-month-sort').value;
             const sortY = document.getElementById('top-year-sort').value;
             
@@ -1001,13 +985,16 @@
                 return Object.values(grouped).sort((a,b) => b[sortBy] - a[sortBy]).slice(0, 10);
             };
 
+            const targetYear = y === 'all' ? new Date().getFullYear().toString() : y;
+
             const mData = userOrders.filter(o => {
                 const d = new Date(o.date);
-                return d.getMonth().toString() === m && d.getFullYear().toString() === y;
+                const matchM = m === 'all' ? true : d.getMonth().toString() === m;
+                return matchM && d.getFullYear().toString() === targetYear;
             });
             const topMonth = getTop(mData, sortM);
 
-            const yData = userOrders.filter(o => new Date(o.date).getFullYear().toString() === y);
+            const yData = userOrders.filter(o => new Date(o.date).getFullYear().toString() === targetYear);
             const topYear = getTop(yData, sortY);
 
             const buildList = (list, sortType) => {
