@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BONSSA FINANCE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Montserrat (Tegas Komersial) -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (Excel Export) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        /* Modern Dark Matte Black Theme */
+        :root {
+            --bg-matte: #121212;
+            --panel-bg: rgba(30, 30, 30, 0.6);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent: #3b82f6;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #eab308;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-matte);
+            color: var(--text-main);
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* Glassmorphism & Neumorphism (Emboss) Effects */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .emboss-btn {
+            background: #1e1e1e;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 4px 4px 8px rgba(0,0,0,0.8), -4px -4px 8px rgba(255,255,255,0.05);
+            transition: all 0.2s ease;
+            font-weight: 700;
+        }
+
+        .emboss-btn:active {
+            box-shadow: inset 4px 4px 8px rgba(0,0,0,0.8), inset -4px -4px 8px rgba(255,255,255,0.05);
+        }
+
+        .emboss-btn-blue { color: var(--accent); }
+        .emboss-btn-green { color: var(--success); }
+        .emboss-btn-red { color: var(--danger); }
+
+        /* Thick Outline Inputs */
+        .thick-outline {
+            background: #0f0f0f;
+            border: 2px solid #333;
+            color: white;
+            transition: border-color 0.3s;
+        }
+        .thick-outline:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-matte); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        /* Table Styles */
+        table { border-collapse: separate; border-spacing: 0 8px; }
+        th { background: rgba(0,0,0,0.4); text-transform: uppercase; letter-spacing: 1px; font-size: 0.75rem; }
+        td { background: var(--panel-bg); backdrop-filter: blur(5px); border-top: 1px solid #333; border-bottom: 1px solid #333; }
+        td:first-child { border-left: 1px solid #333; border-radius: 8px 0 0 8px; }
+        td:last-child { border-right: 1px solid #333; border-radius: 0 8px 8px 0; }
+
+        /* Custom Dropdown UI */
+        select option { background-color: var(--bg-matte); color: white; }
+
+        .hidden { display: none !important; }
+        .flex-center { display: flex; align-items: center; justify-content: center; }
+
+        /* Title */
+        .app-title { font-weight: 800; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        
+        /* Modal Backdrop */
+        .modal-backdrop { background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); }
+
+        /* Status badges */
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
+        .status-lunas { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+        .status-dp { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
+        .status-belum { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+        
+        /* Utility to hide dropdown arrow cross browser */
+        .no-arrow {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            text-align: center;
+            text-align-last: center;
+        }
+    </style>
+</head>
+<body class="text-sm">
+
+    <!-- ==================== AUTH VIEW (LOGIN/REGISTER) ==================== -->
+    <div id="auth-view" class="min-h-screen flex-center relative">
+        <div class="glass-panel p-8 w-full max-w-md mx-4 relative z-10">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl app-title text-white mb-1">BONSSA FINANCE</h1>
+                <p class="text-xs text-gray-400 font-bold tracking-widest uppercase">Catatan Laporan Keuangan</p>
+                <!-- DB Status Indicator -->
+                <div id="db-status" class="mt-2 text-[10px] text-yellow-500 font-bold animate-pulse"><i class="fas fa-database mr-1"></i>Menghubungkan ke Database...</div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-form">
+                <h2 class="text-2xl font-bold mb-6 text-center">Login Sistem</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Username</label>
+                        <input type="text" id="login-user" class="w-full p-3 rounded-lg thick-outline" placeholder="Masukkan Username" onkeypress="handleEnter(event, 'login')">
+                    </div>
+                    <div class="relative">
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Password</label>
+                        <input type="password" id="login-pass" class="w-full p-3 rounded-lg thick-outline" placeholder="Masukkan Password" onkeypress="handleEnter(event, 'login')">
+                        <button type="button" class="absolute right-3 top-9 text-gray-400 hover:text-white" onclick="togglePassword('login-pass', 'login-eye')">
+                            <i id="login-eye" class="fas fa-eye-slash"></i>
+                        </button>
+                    </div>
+                    <button onclick="doLogin()" class="w-full p-3 mt-4 emboss-btn text-white text-lg">LOGIN</button>
+                    <p class="text-center text-xs mt-4 text-gray-400">Belum punya akun? <a href="#" onclick="toggleAuth('register')" class="text-blue-400 font-bold">Register</a></p>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="hidden">
+                <h2 class="text-2xl font-bold mb-6 text-center">Registrasi Akun</h2>
+                <div class="space-y-3">
+                    <div>
+                        <input type="text" id="reg-name" class="w-full p-3 rounded-lg thick-outline" placeholder="Nama Lengkap" onkeypress="handleEnter(event, 'register')">
+                    </div>
+                    <div>
+                        <input type="number" id="reg-wa" class="w-full p-3 rounded-lg thick-outline" placeholder="Nomor WhatsApp Aktif" onkeypress="handleEnter(event, 'register')">
+                    </div>
+                    <div>
+                        <input type="email" id="reg-email" class="w-full p-3 rounded-lg thick-outline" placeholder="Email" onkeypress="handleEnter(event, 'register')">
+                    </div>
+                    <div>
+                        <input type="text" id="reg-user" class="w-full p-3 rounded-lg thick-outline" placeholder="Username" onkeypress="handleEnter(event, 'register')">
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="reg-pass" class="w-full p-3 rounded-lg thick-outline" placeholder="Password (Huruf & Angka)" onkeypress="handleEnter(event, 'register')">
+                        <button type="button" class="absolute right-3 top-3 text-gray-400 hover:text-white" onclick="togglePassword('reg-pass', 'reg-eye')">
+                            <i id="reg-eye" class="fas fa-eye-slash"></i>
+                        </button>
+                    </div>
+                    <button onclick="doRegister()" class="w-full p-3 mt-4 emboss-btn text-white text-lg">REGISTER</button>
+                    <p class="text-center text-xs mt-4 text-gray-400">Sudah punya akun? <a href="#" onclick="toggleAuth('login')" class="text-blue-400 font-bold">Login</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP VIEW ==================== -->
+    <div id="app-view" class="hidden min-h-screen p-4 md:p-8 flex flex-col max-w-6xl mx-auto w-full">
+        
+        <!-- Header & Nav -->
+        <header class="glass-panel p-6 mb-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-center md:text-left">
+                    <h1 class="text-3xl md:text-4xl app-title text-white m-0">BONSSA FINANCE</h1>
+                    <p class="text-xs text-gray-400 font-bold tracking-widest uppercase">Catatan Laporan Keuangan</p>
+                </div>
+                
+                <!-- Center Tabs -->
+                <div class="flex space-x-2 md:space-x-4 bg-[#0a0a0a] p-2 rounded-xl border border-gray-800 shadow-inner">
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="px-6 py-2 rounded-lg font-bold transition-all text-gray-400 hover:text-white">Dashboard</button>
+                    <button onclick="switchTab('data')" id="tab-data" class="px-6 py-2 rounded-lg font-bold transition-all text-gray-400 hover:text-white">Data Pemesanan</button>
+                    <button onclick="switchTab('grafik')" id="tab-grafik" class="px-6 py-2 rounded-lg font-bold transition-all text-gray-400 hover:text-white">Grafik / Diagram</button>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden md:block">
+                        <p class="text-sm font-bold text-white" id="current-username-display">User</p>
+                        <p class="text-xs text-green-400 flex items-center gap-1 justify-end"><i class="fas fa-circle text-[8px]"></i> Online</p>
+                    </div>
+                    <button onclick="doLogout()" class="emboss-btn p-3 px-4 text-red-500 hover:text-red-400" title="Logout">
+                        <i class="fas fa-power-off"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Global Filters (Under Category) -->
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-4 border-t border-gray-800 pt-4" id="global-filters">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-filter text-gray-500"></i>
+                    <select id="filter-month" class="thick-outline p-2 rounded-lg text-sm bg-black" onchange="updateAllViews()">
+                        <option value="all">Semua Bulan</option>
+                        <option value="0">Januari</option>
+                        <option value="1">Februari</option>
+                        <option value="2">Maret</option>
+                        <option value="3">April</option>
+                        <option value="4">Mei</option>
+                        <option value="5">Juni</option>
+                        <option value="6">Juli</option>
+                        <option value="7">Agustus</option>
+                        <option value="8">September</option>
+                        <option value="9">Oktober</option>
+                        <option value="10">November</option>
+                        <option value="11">Desember</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="filter-year" class="thick-outline p-2 rounded-lg text-sm bg-black" onchange="updateAllViews()">
+                        <option value="all">Semua Tahun</option>
+                        <!-- Injected via JS -->
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== DASHBOARD TAB ==================== -->
+        <div id="view-dashboard" class="flex-1 space-y-6 animate-fade-in hidden">
+            <!-- Top Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="glass-panel p-6 flex flex-col items-center justify-center text-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity"><i class="fas fa-arrow-trend-down text-9xl"></i></div>
+                    <i class="fas fa-arrow-trend-down text-3xl text-red-500 mb-2"></i>
+                    <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">Total Pengeluaran</h3>
+                    <p class="text-2xl font-extrabold text-white mt-2" id="dash-expense">Rp 0</p>
+                </div>
+                <div class="glass-panel p-6 flex flex-col items-center justify-center text-center relative overflow-hidden group border-b-4 border-b-green-500">
+                    <div class="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity"><i class="fas fa-rupiah-sign text-9xl text-green-500"></i></div>
+                    <i class="fas fa-rupiah-sign text-3xl text-green-500 mb-2 bg-green-500/20 w-12 h-12 rounded-full flex items-center justify-center"></i>
+                    <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">Total Profit</h3>
+                    <p class="text-3xl font-extrabold text-green-400 mt-2" id="dash-profit">Rp 0</p>
+                </div>
+                <div class="glass-panel p-6 flex flex-col items-center justify-center text-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity"><i class="fas fa-tshirt text-9xl text-blue-500"></i></div>
+                    <i class="fas fa-tshirt text-3xl text-blue-500 mb-2"></i>
+                    <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">Total Kuantitas</h3>
+                    <p class="text-2xl font-extrabold text-white mt-2" id="dash-qty">0 Pcs</p>
+                    <p class="text-[10px] text-gray-500 mt-1 uppercase">Total Penjualan Baju</p>
+                </div>
+                <div class="glass-panel p-6 flex flex-col items-center justify-center text-center bg-gradient-to-br from-[#1a1a1a] to-[#0a0a0a]">
+                    <i class="fas fa-calendar-check text-3xl text-yellow-500 mb-2"></i>
+                    <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">Pendapatan 1 Tahun</h3>
+                    <p class="text-2xl font-extrabold text-yellow-400 mt-2" id="dash-yearly-profit">Rp 0</p>
+                    <p class="text-[10px] text-gray-500 mt-1" id="dash-yearly-label">Tahun: -</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Simple Diagram -->
+                <div class="glass-panel p-6 col-span-1 flex flex-col">
+                    <h3 class="font-bold text-lg mb-4 text-center">Ringkasan Grafik</h3>
+                    <div class="flex-1 min-h-[250px] relative">
+                        <canvas id="simpleChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Top 10 Lists -->
+                <div class="glass-panel p-6 col-span-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Panel Bulan -->
+                        <div>
+                            <div class="flex flex-col mb-4 gap-2">
+                                <h3 class="font-bold text-md text-blue-400"><i class="fas fa-calendar-day mr-2"></i>Top 10 Bulan Ini</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    <select id="top-month-sort" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
+                                        <option value="qty">Kuantiti Terbanyak</option>
+                                        <option value="profit">Profit Tertinggi</option>
+                                    </select>
+                                    <select id="top-month-filter" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
+                                        <!-- Options populated by JS -->
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="space-y-2 max-h-[300px] overflow-y-auto pr-2" id="list-top-month">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <!-- Panel Tahun -->
+                        <div>
+                            <div class="flex flex-col mb-4 gap-2">
+                                <h3 class="font-bold text-md text-yellow-400"><i class="fas fa-calendar-alt mr-2"></i>Top 10 Tahun Ini</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    <select id="top-year-sort" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
+                                        <option value="qty">Kuantiti Terbanyak</option>
+                                        <option value="profit">Profit Tertinggi</option>
+                                    </select>
+                                    <select id="top-year-filter" class="bg-black border border-gray-700 rounded p-1 text-xs" onchange="renderTop10()">
+                                        <!-- Options populated by JS -->
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="space-y-2 max-h-[300px] overflow-y-auto pr-2" id="list-top-year">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List Nama Pemesan & Biaya Produksi -->
+            <div class="glass-panel p-6">
+                <h3 class="font-bold text-lg mb-4"><i class="fas fa-list mr-2"></i>List Pemesan & Biaya Produksi Terbaru</h3>
+                <div class="overflow-x-auto overflow-y-auto max-h-[400px] pr-2">
+                    <table class="w-full text-left relative">
+                        <thead class="sticky top-0 z-10 bg-[#1e1e1e] shadow-md">
+                            <tr>
+                                <th class="p-3 text-gray-400">Tanggal</th>
+                                <th class="p-3 text-gray-400">Nama Pemesan</th>
+                                <th class="p-3 text-gray-400">Status</th>
+                                <th class="p-3 text-gray-400">Biaya Produksi</th>
+                                <th class="p-3 text-gray-400 text-right">Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dash-recent-list">
+                            <!-- JS Inject -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DATA PEMESANAN TAB ==================== -->
+        <div id="view-data" class="flex-1 space-y-4 animate-fade-in hidden">
+            <!-- Controls -->
+            <div class="glass-panel p-4 flex flex-col lg:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3 w-full lg:w-auto">
+                    <button onclick="openOrderModal()" class="emboss-btn px-6 py-3 emboss-btn-blue w-full lg:w-auto">
+                        <i class="fas fa-plus mr-2"></i>Tambah Data Baru
+                    </button>
+                    <button onclick="exportExcel()" class="emboss-btn px-6 py-3 emboss-btn-green w-full lg:w-auto">
+                        <i class="fas fa-file-excel mr-2"></i>Export Excel
+                    </button>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                    <div id="delete-selected-container" class="hidden flex items-center bg-[#0a0a0a] rounded-lg p-1 border border-gray-800">
+                        <button onclick="deleteSelected()" class="px-4 py-2 text-red-500 hover:text-red-400 font-bold text-xs" id="btn-delete-selected">
+                            <i class="fas fa-trash-alt mr-1"></i>Hapus Terpilih
+                        </button>
+                    </div>
+                    
+                    <select id="filter-profit-table" class="thick-outline p-2 px-4 rounded-lg text-sm bg-black" onchange="renderTable()">
+                        <option value="default">Urutkan Default (Terbaru)</option>
+                        <option value="high">Profit Tertinggi</option>
+                        <option value="low">Profit Terendah</option>
+                        <option value="status-lunas">Status: Lunas</option>
+                        <option value="status-dp">Status: Down Payment</option>
+                        <option value="status-proses">Status: Dalam Proses</option>
+                        <option value="status-belum">Status: Belum Lunas</option>
+                    </select>
+                    
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="search-name" class="w-full p-2 pl-10 rounded-lg thick-outline bg-black" placeholder="Cari Nama Pemesan..." oninput="renderTable()">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-500"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="glass-panel p-4 flex-1 relative min-h-[500px]">
+                <div class="overflow-x-auto overflow-y-auto max-h-[600px]">
+                    <table class="w-full text-left whitespace-nowrap" id="order-table">
+                        <thead class="sticky top-0 z-10 text-xs">
+                            <tr>
+                                <th class="py-2 px-3 w-10 text-center"><input type="checkbox" id="selectAll" onclick="toggleSelectAll()"></th>
+                                <th class="py-2 px-3">Tanggal</th>
+                                <th class="py-2 px-3">Nama Pemesan</th>
+                                <th class="py-2 px-3 text-center">Qty</th>
+                                <th class="py-2 px-3 text-red-400">Biaya Produksi (Total)</th>
+                                <th class="py-2 px-3">Harga Jual /pcs</th>
+                                <th class="py-2 px-3 text-green-400">Profit (Total)</th>
+                                <th class="py-2 px-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- JS Inject -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Empty State -->
+                <div id="table-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-gray-500 pointer-events-none">
+                    <i class="fas fa-box-open text-6xl mb-4 opacity-50"></i>
+                    <p class="font-bold">Tidak ada data pemesanan.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== GRAFIK TAB ==================== -->
+        <div id="view-grafik" class="flex-1 space-y-6 animate-fade-in hidden flex flex-col">
+            <div class="glass-panel p-8 flex-1 flex flex-col">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-extrabold text-white">PERBANDINGAN PEMASUKAN</h2>
+                    <p class="text-gray-400 text-sm">Grafik kombinasi pengeluaran dan profit per bulan</p>
+                </div>
+                
+                <div class="flex-1 relative min-h-[400px] w-full bg-[#0a0a0a] rounded-xl border border-gray-800 p-4">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ADMIN PANEL VIEW ==================== -->
+        <div id="view-admin" class="flex-1 space-y-6 animate-fade-in hidden">
+            <div class="glass-panel p-6">
+                <h2 class="text-2xl font-bold text-yellow-500 mb-2"><i class="fas fa-user-shield mr-2"></i>Panel Maintenance Admin</h2>
+                <p class="text-gray-400 text-sm mb-6">Kelola seluruh data pendaftaran akun.</p>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr>
+                                <th class="p-3">Nama Lengkap</th>
+                                <th class="p-3">Username</th>
+                                <th class="p-3">Email</th>
+                                <th class="p-3">Password</th>
+                                <th class="p-3 text-center">Status</th>
+                                <th class="p-3 text-center">Aksi (WA/Edit/Status/Hapus)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-user-list">
+                            <!-- JS Inject -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Order Form Modal -->
+    <div id="modal-order" class="fixed inset-0 modal-backdrop hidden flex-center z-50 p-4 overflow-y-auto">
+        <div class="glass-panel p-6 w-full max-w-2xl mt-10 mb-10 shadow-2xl border-gray-700 bg-[#121212]/95 relative">
+            <button onclick="closeModal('modal-order')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            <h2 class="text-2xl font-bold mb-6 text-white border-b border-gray-800 pb-2" id="modal-order-title">Tambah Data Pemesanan</h2>
+            
+            <form id="order-form" onsubmit="saveOrder(event)" class="space-y-4">
+                <input type="hidden" id="order-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Tanggal Pesanan</label>
+                        <input type="date" id="o-date" required class="w-full p-2 rounded thick-outline">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Nama Pemesan</label>
+                        <input type="text" id="o-name" required class="w-full p-2 rounded thick-outline">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Alamat Lengkap</label>
+                        <textarea id="o-address" required rows="2" class="w-full p-2 rounded thick-outline"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Nomor WhatsApp</label>
+                        <input type="number" id="o-wa" required placeholder="Contoh: 0812..." class="w-full p-2 rounded thick-outline">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Kuantiti (Pcs)</label>
+                        <input type="number" id="o-qty" required min="1" class="w-full p-2 rounded thick-outline" oninput="calculateRealtime()">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-red-400">Harga Produksi / Pcs (Rp)</label>
+                        <input type="number" id="o-cost" required class="w-full p-2 rounded thick-outline" oninput="calculateRealtime()">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-green-400">Harga Jual / Pcs (Rp)</label>
+                        <input type="number" id="o-price" required class="w-full p-2 rounded thick-outline" oninput="calculateRealtime()">
+                    </div>
+                    
+                    <!-- Realtime Calculation Box -->
+                    <div class="md:col-span-2 bg-black p-4 rounded-lg border border-gray-800 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs text-gray-500 font-bold">Total Biaya Produksi</p>
+                            <p class="text-lg font-bold text-red-400" id="calc-cost">Rp 0</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-500 font-bold">Total Profit</p>
+                            <p class="text-xl font-bold text-green-400" id="calc-profit">Rp 0</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Status Pembayaran</label>
+                        <select id="o-status" required class="w-full p-2 rounded thick-outline bg-black">
+                            <option value="Lunas">Lunas</option>
+                            <option value="Dalam Proses">Dalam Proses</option>
+                            <option value="Down Payment">Down Payment</option>
+                            <option value="Belum Lunas">Belum Lunas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1 text-yellow-400">Down Payment (DP) Rp</label>
+                        <input type="number" id="o-dp" placeholder="0" class="w-full p-2 rounded thick-outline" oninput="calculateRealtime()">
+                    </div>
+
+                    <!-- Info Sisa Pembayaran -->
+                    <div class="md:col-span-2 bg-[#1a1a1a] p-3 rounded-lg border border-gray-800 flex justify-between items-center">
+                        <p class="text-xs text-gray-400 font-bold">Sisa Pembayaran <span class="font-normal text-[10px] block mt-1">(Total Biaya Produksi - DP)</span></p>
+                        <p class="text-xl font-bold text-white" id="calc-sisa">Rp 0</p>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold mb-1 text-gray-400">Keterangan Tambahan</label>
+                        <input type="text" id="o-note" class="w-full p-2 rounded thick-outline">
+                    </div>
+                </div>
+                
+                <div class="mt-8 flex justify-end gap-3 border-t border-gray-800 pt-4">
+                    <button type="button" onclick="closeModal('modal-order')" class="px-6 py-2 rounded font-bold text-gray-400 hover:text-white transition">Batal</button>
+                    <button type="submit" class="emboss-btn px-8 py-2 text-white bg-blue-600 hover:bg-blue-500"><i class="fas fa-save mr-2"></i>Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Edit Modal (Admin) -->
+    <div id="modal-user" class="fixed inset-0 modal-backdrop hidden flex-center z-50 p-4">
+        <div class="glass-panel p-6 w-full max-w-md shadow-2xl border-gray-700 bg-[#121212]/95 relative">
+            <button onclick="closeModal('modal-user')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            <h2 class="text-xl font-bold mb-4 text-yellow-500">Edit Data User</h2>
+            <form id="user-form" onsubmit="saveAdminUser(event)" class="space-y-3">
+                <input type="hidden" id="u-original-username">
+                <div><label class="text-xs">Nama</label><input type="text" id="u-name" required class="w-full p-2 rounded thick-outline"></div>
+                <div><label class="text-xs">WA</label><input type="number" id="u-wa" required class="w-full p-2 rounded thick-outline"></div>
+                <div><label class="text-xs">Email</label><input type="email" id="u-email" required class="w-full p-2 rounded thick-outline"></div>
+                <div><label class="text-xs">Username (Tidak bisa diubah)</label><input type="text" id="u-user" readonly class="w-full p-2 rounded thick-outline opacity-50 cursor-not-allowed"></div>
+                <div><label class="text-xs">Password</label><input type="text" id="u-pass" required class="w-full p-2 rounded thick-outline"></div>
+                <button type="submit" class="emboss-btn w-full p-3 mt-4 text-white">Update User</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order Detail Modal (Read Only) -->
+    <div id="modal-detail" class="fixed inset-0 modal-backdrop hidden flex-center z-50 p-4">
+        <div class="glass-panel p-6 w-full max-w-lg shadow-2xl border-gray-700 bg-[#121212]/95 relative">
+            <button onclick="closeModal('modal-detail')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            <h2 class="text-xl font-bold mb-4 text-white border-b border-gray-800 pb-2"><i class="fas fa-info-circle text-blue-400 mr-2"></i>Detail Pesanan</h2>
+            <div id="detail-content" class="space-y-3 text-sm">
+                <!-- Injected via JS -->
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button onclick="closeModal('modal-detail')" class="emboss-btn px-6 py-2 text-white">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // PENGATURAN FIREBASE UNTUK VERCEL (ONLINE CLOUD DATABASE)
+        // =========================================================================
+        // Jika Anda mem-publish file ini ke Vercel/Hosting sendiri, GANTI nilai 'null'
+        // di bawah dengan konfigurasi Firebase Project Anda sendiri (Buat gratis di firebase.google.com).
+        // 
+        // Contoh Pengisian:
+        // const myFirebaseConfig = {
+        //   apiKey: "AIzaSyDoX...",
+        //   authDomain: "bonssa-app.firebaseapp.com",
+        //   projectId: "bonssa-app",
+        //   ...
+        // };
+        const firebaseConfig = {
+		  apiKey: "AIzaSyC3kNFDnZE3WfnaRY03MO_jKVSI8FG02Ww",
+		  authDomain: "bonssafinance.firebaseapp.com",
+		  projectId: "bonssafinance",
+		  storageBucket: "bonssafinance.firebasestorage.app",
+		  messagingSenderId: "375147044082",
+		  appId: "1:375147044082:web:4194222e1ddc2d2e28c46b",
+		  measurementId: "G-VX75MC1YLN"
+		};
+        // =========================================================================
+
+        let useFirebase = false;
+        let db, auth;
+        let appId = 'bonssa-finance-app'; // ID aplikasi untuk mencegah bentrok data
+        
+        // Memindahkan State ke objek global 'window' agar dapat diakses dari HTML
+        window.users = [];
+        window.orders = [];
+        window.currentUser = null;
+        window.mainChartInstance = null;
+        window.simpleChartInstance = null;
+        window.months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+        const dbStatusEl = document.getElementById('db-status');
+
+        // ==========================================
+        // INIT DATABASE (FIREBASE ATAU LOCALSTORAGE)
+        // ==========================================
+        try {
+            let configToUse = null;
+            // __firebase_config disediakan otomatis jika dijalankan dari Canvas ini
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                configToUse = JSON.parse(__firebase_config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'bonssa-finance-app';
+            } else if (myFirebaseConfig) {
+                // Jika diekspor ke Vercel dan user telah mengisi config
+                configToUse = myFirebaseConfig;
+            }
+
+            if (configToUse) {
+                useFirebase = true;
+                const app = initializeApp(configToUse);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (e) {
+                        console.error("Auth error:", e);
+                    }
+                };
+                initAuth();
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        // Data Tersinkronisasi Real-time
+                        dbStatusEl.innerHTML = '<i class="fas fa-cloud text-green-400 mr-1"></i> Database Online Terhubung';
+                        dbStatusEl.classList.remove('text-yellow-500', 'animate-pulse');
+                        dbStatusEl.classList.add('text-green-400');
+
+                        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bonssa_users'), (snapshot) => {
+                            window.users = [];
+                            snapshot.forEach(doc => window.users.push(doc.data()));
+                            if(window.currentUser && window.currentUser.role === 'admin') window.renderAdminUsers();
+                        }, (err) => console.log(err));
+
+                        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bonssa_orders'), (snapshot) => {
+                            window.orders = [];
+                            snapshot.forEach(doc => window.orders.push(doc.data()));
+                            if(window.currentUser) window.updateAllViews();
+                        }, (err) => console.log(err));
+                    }
+                });
+            }
+        } catch (error) {
+            console.error("Firebase init failed, falling back to LocalStorage", error);
+        }
+
+        if (!useFirebase) {
+            // Mode Lokal (Fallback jika tidak ada Firebase)
+            dbStatusEl.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> Mode Offline (Data hanya tersimpan di perangkat ini)';
+            dbStatusEl.classList.remove('text-yellow-500', 'animate-pulse');
+            dbStatusEl.classList.add('text-red-400');
+
+            window.users = JSON.parse(localStorage.getItem('bonssa_users')) || [];
+            window.orders = JSON.parse(localStorage.getItem('bonssa_orders')) || [];
+        }
+
+        // ==========================================
+        // FUNGSI BANTUAN DATABASE (MENYIMPAN & MENGHAPUS)
+        // ==========================================
+        window.saveToDB = async (collectionName, docId, data) => {
+            if (useFirebase) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId), data);
+            } else {
+                if (collectionName === 'bonssa_users') {
+                    const idx = window.users.findIndex(u => u.username === docId);
+                    if (idx > -1) window.users[idx] = data; else window.users.push(data);
+                    localStorage.setItem('bonssa_users', JSON.stringify(window.users));
+                    if(window.currentUser && window.currentUser.role === 'admin') window.renderAdminUsers();
+                } else {
+                    const idx = window.orders.findIndex(o => o.id === docId);
+                    if (idx > -1) window.orders[idx] = data; else window.orders.push(data);
+                    localStorage.setItem('bonssa_orders', JSON.stringify(window.orders));
+                    if(window.currentUser) window.updateAllViews();
+                }
+            }
+        };
+
+        window.deleteFromDB = async (collectionName, docId) => {
+            if (useFirebase) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId));
+            } else {
+                if (collectionName === 'bonssa_users') {
+                    window.users = window.users.filter(u => u.username !== docId);
+                    localStorage.setItem('bonssa_users', JSON.stringify(window.users));
+                    if(window.currentUser && window.currentUser.role === 'admin') window.renderAdminUsers();
+                } else {
+                    window.orders = window.orders.filter(o => o.id !== docId);
+                    localStorage.setItem('bonssa_orders', JSON.stringify(window.orders));
+                    if(window.currentUser) window.updateAllViews();
+                }
+            }
+        };
+
+
+        // ==========================================
+        // DAFTAR FUNGSI UI & LOGIKA
+        // ==========================================
+        
+        window.initYears = () => {
+            const currentYear = new Date().getFullYear();
+            const yearSelect = document.getElementById('filter-year');
+            const topYear = document.getElementById('top-year-filter');
+            
+            let options = '<option value="all">Semua Tahun</option>';
+            let topOptions = '';
+            for(let i=0; i<=10; i++) {
+                options += `<option value="${currentYear + i}">${currentYear + i}</option>`;
+                topOptions += `<option value="${currentYear + i}" ${i===0?'selected':''}>${currentYear + i}</option>`;
+            }
+            yearSelect.innerHTML = options;
+            topYear.innerHTML = topOptions;
+
+            let monthOpt = '';
+            window.months.forEach((m, idx) => {
+                monthOpt += `<option value="${idx}" ${idx === new Date().getMonth() ? 'selected' : ''}>${m}</option>`;
+            });
+            document.getElementById('top-month-filter').innerHTML = monthOpt;
+        };
+
+        window.onload = () => {
+            window.initYears();
+            document.getElementById('auth-view').classList.remove('hidden');
+            document.getElementById('app-view').classList.add('hidden');
+        };
+
+        window.formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
+
+        window.formatDate = (dateString) => {
+            if (!dateString) return '-';
+            const d = new Date(dateString);
+            if (isNaN(d)) return '-';
+            return `${d.getDate().toString().padStart(2,'0')} ${window.months[d.getMonth()]} ${d.getFullYear()}`;
+        };
+
+        window.formatWA = (number) => {
+            if (!number) return '';
+            let clean = number.toString().replace(/\D/g, '');
+            if(clean.startsWith('0')) clean = '62' + clean.substring(1);
+            else if(!clean.startsWith('62')) clean = '62' + clean;
+            return clean;
+        };
+
+        window.togglePassword = (inputId, eyeId) => {
+            const input = document.getElementById(inputId);
+            const eye = document.getElementById(eyeId);
+            if(input.type === 'password') {
+                input.type = 'text';
+                eye.classList.remove('fa-eye-slash');
+                eye.classList.add('fa-eye');
+            } else {
+                input.type = 'password';
+                eye.classList.remove('fa-eye');
+                eye.classList.add('fa-eye-slash');
+            }
+        };
+
+        window.handleEnter = (e, type) => {
+            if(e.key === 'Enter') {
+                if(type === 'login') window.doLogin();
+                if(type === 'register') window.doRegister();
+            }
+        };
+
+        window.toggleAuth = (view) => {
+            if(view === 'register') {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            } else {
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            }
+        };
+
+        window.doRegister = async () => {
+            const name = document.getElementById('reg-name').value.trim();
+            const wa = document.getElementById('reg-wa').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const user = document.getElementById('reg-user').value.trim();
+            const pass = document.getElementById('reg-pass').value.trim();
+
+            if(!name || !wa || !email || !user || !pass) return alert("Semua kolom harus diisi!");
+            if(user.toLowerCase() === 'adminbonssa') return alert("Username tidak diizinkan!");
+            if(!/^(?=.*[a-zA-Z])(?=.*[0-9]).+$/.test(pass)) return alert("Password harus gabungan huruf dan angka!");
+
+            const exists = window.users.find(u => u.username === user);
+            if(exists) return alert("Username sudah terdaftar!");
+
+            const newUser = { name, wa, email, username: user, password: pass, isActive: true, role: 'user' };
+            await window.saveToDB('bonssa_users', user, newUser);
+
+            alert("Registrasi Berhasil! Silahkan Login.");
+            window.toggleAuth('login');
+            document.querySelectorAll('#register-form input').forEach(inpt => inpt.value = '');
+        };
+
+        window.doLogin = () => {
+            const user = document.getElementById('login-user').value.trim();
+            const pass = document.getElementById('login-pass').value.trim();
+
+            if(!user || !pass) return alert("Masukkan username dan password!");
+
+            if(user === 'adminbonssa' && pass === '909090') {
+                window.currentUser = { username: 'adminbonssa', role: 'admin', name: 'Super Admin' };
+                window.showApp('admin');
+                return;
+            }
+
+            const validUser = window.users.find(u => u.username === user && u.password === pass);
+            if(!validUser) return alert("Username atau Password salah!");
+            if(!validUser.isActive) return alert("Akun Anda dinonaktifkan sementara. Hubungi Admin.");
+
+            window.currentUser = validUser;
+            window.showApp('user');
+        };
+
+        window.doLogout = () => {
+            window.currentUser = null;
+            document.getElementById('login-pass').value = '';
+            document.getElementById('auth-view').classList.remove('hidden');
+            document.getElementById('app-view').classList.add('hidden');
+        };
+
+        window.showApp = (role) => {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('current-username-display').innerText = window.currentUser.name;
+
+            if(role === 'admin') {
+                document.getElementById('tab-dashboard').classList.add('hidden');
+                document.getElementById('tab-data').classList.add('hidden');
+                document.getElementById('tab-grafik').classList.add('hidden');
+                document.getElementById('global-filters').classList.add('hidden');
+                
+                document.getElementById('view-dashboard').classList.add('hidden');
+                document.getElementById('view-data').classList.add('hidden');
+                document.getElementById('view-grafik').classList.add('hidden');
+                document.getElementById('view-admin').classList.remove('hidden');
+                
+                window.renderAdminUsers();
+            } else {
+                document.getElementById('tab-dashboard').classList.remove('hidden');
+                document.getElementById('tab-data').classList.remove('hidden');
+                document.getElementById('tab-grafik').classList.remove('hidden');
+                document.getElementById('global-filters').classList.remove('hidden');
+                document.getElementById('view-admin').classList.add('hidden');
+                
+                document.getElementById('filter-month').value = new Date().getMonth().toString();
+                document.getElementById('filter-year').value = new Date().getFullYear().toString();
+                
+                window.switchTab('dashboard');
+                window.updateAllViews();
+            }
+        };
+
+        window.switchTab = (tabId) => {
+            ['tab-dashboard', 'tab-data', 'tab-grafik'].forEach(id => {
+                document.getElementById(id).classList.remove('bg-[#1e1e1e]', 'text-white', 'shadow-md');
+                document.getElementById(id).classList.add('text-gray-400');
+            });
+            
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.add('bg-[#1e1e1e]', 'text-white', 'shadow-md');
+            activeBtn.classList.remove('text-gray-400');
+
+            ['view-dashboard', 'view-data', 'view-grafik'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            if(tabId === 'data') window.renderTable();
+            if(tabId === 'grafik') window.renderCharts();
+            if(tabId === 'dashboard') { window.renderCharts(); window.updateAllViews(); }
+        };
+
+        window.updateAllViews = () => {
+            if(!window.currentUser || window.currentUser.role === 'admin') return;
+            window.renderDashboard();
+            if(!document.getElementById('view-data').classList.contains('hidden')) window.renderTable();
+            if(!document.getElementById('view-grafik').classList.contains('hidden')) window.renderCharts();
+        };
+
+        window.getFilteredOrders = () => {
+            const m = document.getElementById('filter-month').value;
+            const y = document.getElementById('filter-year').value;
+            
+            return window.orders.filter(o => {
+                if(o.userId !== window.currentUser.username) return false;
+                const date = new Date(o.date);
+                const matchM = m === 'all' ? true : date.getMonth().toString() === m;
+                const matchY = y === 'all' ? true : date.getFullYear().toString() === y;
+                return matchM && matchY;
+            });
+        };
+
+        // --- DASHBOARD LOGIC ---
+        window.renderDashboard = () => {
+            const data = window.getFilteredOrders();
+            let exp = 0, prof = 0, qty = 0;
+            
+            data.forEach(o => {
+                exp += parseFloat(o.cost || 0) * parseInt(o.qty || 0);
+                prof += parseFloat(o.profit || 0);
+                qty += parseInt(o.qty || 0);
+            });
+
+            document.getElementById('dash-expense').innerText = window.formatRp(exp);
+            document.getElementById('dash-profit').innerText = window.formatRp(prof);
+            document.getElementById('dash-qty').innerText = qty + " Pcs";
+
+            const y = document.getElementById('filter-year').value;
+            const targetYear = y === 'all' ? new Date().getFullYear() : parseInt(y);
+            let yearlyProf = 0;
+            window.orders.filter(o => o.userId === window.currentUser.username && new Date(o.date).getFullYear() === targetYear)
+                  .forEach(o => yearlyProf += parseFloat(o.profit || 0));
+            
+            document.getElementById('dash-yearly-profit').innerText = window.formatRp(yearlyProf);
+            document.getElementById('dash-yearly-label').innerText = `Tahun: ${targetYear}`;
+
+            const getStatusWeight = (status) => {
+                if (status === 'Belum Lunas') return 1;
+                if (status === 'Down Payment' || status === 'Dalam Proses') return 2;
+                if (status === 'Lunas') return 3;
+                return 4;
+            };
+
+            const recent = [...data].sort((a,b) => {
+                const weightA = getStatusWeight(a.status);
+                const weightB = getStatusWeight(b.status);
+                if (weightA !== weightB) return weightA - weightB;
+                return new Date(b.date) - new Date(a.date);
+            });
+
+            let html = '';
+            recent.forEach(o => {
+                const totalCost = (o.cost || 0) * (o.qty || 0);
+                let badgeClass = 'status-belum';
+                if(o.status === 'Lunas') badgeClass = 'status-lunas';
+                if(o.status === 'Dalam Proses' || o.status === 'Down Payment') badgeClass = 'status-dp';
+
+                html += `
+                    <tr class="hover:bg-gray-800/50 transition border-b border-gray-800/50 last:border-0">
+                        <td class="p-3 text-xs text-gray-400 whitespace-nowrap">${window.formatDate(o.date)}</td>
+                        <td class="p-3 font-bold text-white">${o.name}</td>
+                        <td class="p-3 text-xs"><span class="status-badge ${badgeClass} inline-block">${o.status}</span></td>
+                        <td class="p-3 text-red-400">${window.formatRp(totalCost)}</td>
+                        <td class="p-3 text-right text-green-400 font-bold">+${window.formatRp(o.profit || 0)}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('dash-recent-list').innerHTML = html || '<tr><td colspan="5" class="p-4 text-center text-gray-500">Belum ada data...</td></tr>';
+
+            window.renderTop10();
+        };
+
+        window.renderTop10 = () => {
+            const m = document.getElementById('top-month-filter').value;
+            const y = document.getElementById('top-year-filter').value;
+            const sortM = document.getElementById('top-month-sort').value;
+            const sortY = document.getElementById('top-year-sort').value;
+            
+            const userOrders = window.orders.filter(o => o.userId === window.currentUser.username);
+            
+            const getTop = (dataArray, sortBy) => {
+                const grouped = {};
+                dataArray.forEach(o => {
+                    if(!grouped[o.name]) grouped[o.name] = { name: o.name, qty: 0, profit: 0 };
+                    grouped[o.name].qty += parseInt(o.qty || 0);
+                    grouped[o.name].profit += parseFloat(o.profit || 0);
+                });
+                return Object.values(grouped).sort((a,b) => b[sortBy] - a[sortBy]).slice(0, 10);
+            };
+
+            const mData = userOrders.filter(o => {
+                const d = new Date(o.date);
+                return d.getMonth().toString() === m && d.getFullYear().toString() === y;
+            });
+            const topMonth = getTop(mData, sortM);
+
+            const yData = userOrders.filter(o => new Date(o.date).getFullYear().toString() === y);
+            const topYear = getTop(yData, sortY);
+
+            const buildList = (list, sortType) => {
+                if(list.length === 0) return `<p class="text-gray-500 text-center text-xs p-4">Tidak ada data</p>`;
+                return list.map((item, idx) => {
+                    let reward = '';
+                    if(idx === 0) reward = '<i class="fas fa-trophy text-yellow-400 ml-2" title="Juara 1"></i>';
+                    else if(idx === 1) reward = '<i class="fas fa-medal text-gray-300 ml-2" title="Juara 2"></i>';
+                    else if(idx === 2) reward = '<i class="fas fa-award text-amber-600 ml-2" title="Juara 3"></i>';
+                    const displayValue = sortType === 'profit' ? window.formatRp(item.profit) : `${item.qty} Pcs`;
+                    return `
+                    <div class="flex justify-between items-center bg-[#1a1a1a] p-2 rounded border border-gray-800">
+                        <span class="text-sm font-bold text-gray-300">${idx+1}. ${item.name} ${reward}</span>
+                        <span class="text-xs bg-blue-900/50 text-blue-300 px-2 py-1 rounded">${displayValue}</span>
+                    </div>`;
+                }).join('');
+            };
+
+            document.getElementById('list-top-month').innerHTML = buildList(topMonth, sortM);
+            document.getElementById('list-top-year').innerHTML = buildList(topYear, sortY);
+        };
+
+        // --- ORDER CRUD ---
+        window.checkDeleteBtnVisibility = () => {
+            const checked = document.querySelectorAll('.row-checkbox:checked').length > 0;
+            const container = document.getElementById('delete-selected-container');
+            if(checked) container.classList.remove('hidden');
+            else container.classList.add('hidden');
+        };
+
+        window.toggleSelectAll = () => {
+            const isChecked = document.getElementById('selectAll').checked;
+            document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = isChecked);
+            window.checkDeleteBtnVisibility();
+        };
+
+        window.deleteSelected = async () => {
+            const selectedIds = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => cb.value);
+            if(selectedIds.length === 0) return alert("Pilih data yang akan dihapus!");
+            
+            if(confirm(`Hapus ${selectedIds.length} data terpilih?`)) {
+                for (let id of selectedIds) {
+                    await window.deleteFromDB('bonssa_orders', id);
+                }
+                document.getElementById('selectAll').checked = false;
+                window.checkDeleteBtnVisibility();
+            }
+        };
+
+        window.updateOrderStatus = (id, newStatus) => {
+            const order = window.orders.find(o => o.id === id);
+            if(order) {
+                order.status = newStatus;
+                window.saveToDB('bonssa_orders', id, order);
+            }
+        };
+
+        window.renderTable = () => {
+            let data = window.getFilteredOrders();
+            const search = document.getElementById('search-name').value.toLowerCase();
+            if(search) data = data.filter(o => o.name.toLowerCase().includes(search));
+
+            const sort = document.getElementById('filter-profit-table').value;
+            if(sort === 'status-lunas') data = data.filter(o => o.status === 'Lunas');
+            else if(sort === 'status-dp') data = data.filter(o => o.status === 'Down Payment');
+            else if(sort === 'status-proses') data = data.filter(o => o.status === 'Dalam Proses');
+            else if(sort === 'status-belum') data = data.filter(o => o.status === 'Belum Lunas');
+
+            if(sort === 'high') data.sort((a,b) => b.profit - a.profit);
+            else if(sort === 'low') data.sort((a,b) => a.profit - b.profit);
+            else data.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            const tbody = document.getElementById('table-body');
+            const empty = document.getElementById('table-empty');
+            
+            if(data.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                window.checkDeleteBtnVisibility();
+                return;
+            }
+            empty.classList.add('hidden');
+
+            let html = '';
+            data.forEach((o) => {
+                const totalCost = parseFloat(o.cost || 0) * parseInt(o.qty || 0);
+                let badgeClass = 'status-belum';
+                if(o.status === 'Lunas') badgeClass = 'status-lunas';
+                if(o.status === 'Dalam Proses' || o.status === 'Down Payment') badgeClass = 'status-dp';
+
+                html += `
+                    <tr class="hover:bg-gray-800/30 transition group cursor-pointer text-xs sm:text-sm" onclick="window.openDetail('${o.id}', event)">
+                        <td class="py-2 px-3 text-center" onclick="event.stopPropagation()"><input type="checkbox" class="row-checkbox rounded bg-black" value="${o.id}" onchange="window.checkDeleteBtnVisibility()"></td>
+                        <td class="py-2 px-3 font-bold text-gray-400 whitespace-nowrap">
+                            ${window.formatDate(o.date)}<br>
+                            <select onchange="window.updateOrderStatus('${o.id}', this.value)" onclick="event.stopPropagation()" class="status-badge ${badgeClass} no-arrow outline-none cursor-pointer mt-1 bg-transparent border-0 w-auto">
+                                <option value="Lunas" ${o.status === 'Lunas' ? 'selected' : ''} class="bg-black text-green-400">Lunas</option>
+                                <option value="Dalam Proses" ${o.status === 'Dalam Proses' ? 'selected' : ''} class="bg-black text-yellow-400">Dalam Proses</option>
+                                <option value="Down Payment" ${o.status === 'Down Payment' ? 'selected' : ''} class="bg-black text-yellow-400">Down Payment</option>
+                                <option value="Belum Lunas" ${o.status === 'Belum Lunas' ? 'selected' : ''} class="bg-black text-red-400">Belum Lunas</option>
+                            </select>
+                        </td>
+                        <td class="py-2 px-3 font-bold text-white">${o.name}</td>
+                        <td class="py-2 px-3 text-center font-bold text-blue-400">${o.qty}</td>
+                        <td class="py-2 px-3 text-red-400 font-bold">${window.formatRp(totalCost)}</td>
+                        <td class="py-2 px-3 text-gray-300">${window.formatRp(o.price || 0)}</td>
+                        <td class="py-2 px-3 text-green-400 font-bold">${window.formatRp(o.profit || 0)}</td>
+                        <td class="py-2 px-3 text-center" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-center gap-1 opacity-100 transition-opacity">
+                                <button onclick="window.editOrder('${o.id}')" class="text-blue-400 hover:text-blue-300 p-1.5" title="Edit"><i class="fas fa-edit"></i></button>
+                                <button onclick="window.duplicateOrder('${o.id}')" class="text-yellow-400 hover:text-yellow-300 p-1.5" title="Duplicate"><i class="fas fa-copy"></i></button>
+                                <button onclick="window.deleteOrder('${o.id}')" class="text-red-500 hover:text-red-400 p-1.5" title="Hapus"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            window.checkDeleteBtnVisibility();
+        };
+
+        window.calculateRealtime = () => {
+            const qty = parseInt(document.getElementById('o-qty').value) || 0;
+            const cost = parseFloat(document.getElementById('o-cost').value) || 0;
+            const price = parseFloat(document.getElementById('o-price').value) || 0;
+            const dp = parseFloat(document.getElementById('o-dp').value) || 0;
+
+            const totalCost = cost * qty;
+            const totalProfit = (price - cost) * qty;
+            const sisaPembayaran = totalCost - dp;
+
+            document.getElementById('calc-cost').innerText = window.formatRp(totalCost);
+            document.getElementById('calc-profit').innerText = window.formatRp(totalProfit);
+            
+            const calcSisaEl = document.getElementById('calc-sisa');
+            if(calcSisaEl) calcSisaEl.innerText = window.formatRp(sisaPembayaran);
+        };
+
+        window.openOrderModal = (id = null) => {
+            document.getElementById('modal-order').classList.remove('hidden');
+            const form = document.getElementById('order-form');
+            
+            if(id) {
+                document.getElementById('modal-order-title').innerText = "Edit Data Pemesanan";
+                const order = window.orders.find(o => o.id === id);
+                document.getElementById('order-id').value = order.id;
+                document.getElementById('o-date').value = order.date;
+                document.getElementById('o-name').value = order.name;
+                document.getElementById('o-address').value = order.address;
+                document.getElementById('o-wa').value = order.wa;
+                document.getElementById('o-qty').value = order.qty;
+                document.getElementById('o-cost').value = order.cost;
+                document.getElementById('o-price').value = order.price;
+                document.getElementById('o-status').value = order.status;
+                document.getElementById('o-dp').value = order.dp || '';
+                document.getElementById('o-note').value = order.note;
+            } else {
+                document.getElementById('modal-order-title').innerText = "Tambah Data Pemesanan";
+                form.reset();
+                document.getElementById('order-id').value = '';
+                document.getElementById('o-dp').value = '';
+                document.getElementById('o-date').value = new Date().toISOString().split('T')[0];
+            }
+            window.calculateRealtime();
+        };
+
+        window.closeModal = (modalId) => document.getElementById(modalId).classList.add('hidden');
+
+        window.saveOrder = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('order-id').value;
+            const qty = parseInt(document.getElementById('o-qty').value) || 0;
+            const cost = parseFloat(document.getElementById('o-cost').value) || 0;
+            const price = parseFloat(document.getElementById('o-price').value) || 0;
+            const dp = parseFloat(document.getElementById('o-dp').value) || 0;
+            const profit = (price - cost) * qty;
+
+            const orderData = {
+                id: id || Date.now().toString(),
+                userId: window.currentUser.username,
+                date: document.getElementById('o-date').value,
+                name: document.getElementById('o-name').value,
+                address: document.getElementById('o-address').value,
+                wa: document.getElementById('o-wa').value,
+                qty: qty,
+                cost: cost,
+                price: price,
+                dp: dp,
+                profit: profit,
+                status: document.getElementById('o-status').value,
+                note: document.getElementById('o-note').value
+            };
+
+            await window.saveToDB('bonssa_orders', orderData.id, orderData);
+            window.closeModal('modal-order');
+        };
+
+        window.editOrder = (id) => window.openOrderModal(id);
+
+        window.duplicateOrder = async (id) => {
+            const order = window.orders.find(o => o.id === id);
+            const newId = Date.now().toString();
+            const newOrder = { ...order, id: newId };
+            await window.saveToDB('bonssa_orders', newId, newOrder);
+        };
+
+        window.deleteOrder = async (id) => {
+            if(confirm("Yakin ingin menghapus data ini?")) {
+                await window.deleteFromDB('bonssa_orders', id);
+            }
+        };
+
+        window.openDetail = (id, event) => {
+            if(event.target.tagName === 'BUTTON' || event.target.tagName === 'INPUT' || event.target.tagName === 'A' || event.target.tagName === 'SELECT' || event.target.closest('button')) return;
+            
+            const order = window.orders.find(o => o.id === id);
+            const totalCost = (order.cost || 0) * (order.qty || 0);
+            const sisaPembayaran = totalCost - (parseFloat(order.dp) || 0);
+            
+            const html = `
+                <div class="grid grid-cols-2 gap-y-4 gap-x-6">
+                    <div><span class="text-gray-500 text-xs block">Tanggal</span><span class="font-bold text-white">${window.formatDate(order.date)}</span></div>
+                    <div><span class="text-gray-500 text-xs block">Status</span><span class="font-bold text-white">${order.status}</span></div>
+                    
+                    <div class="col-span-2 bg-[#1a1a1a] p-3 rounded-lg border border-gray-800">
+                        <span class="text-gray-500 text-xs block mb-1">Nama & Alamat</span>
+                        <div class="font-bold text-lg text-white">${order.name}</div>
+                        <div class="text-gray-400 mt-1"><i class="fas fa-map-marker-alt text-red-400 mr-2"></i>${order.address}</div>
+                        <div class="text-gray-400 mt-1"><i class="fab fa-whatsapp text-green-400 mr-2"></i>${window.formatWA(order.wa)}</div>
+                    </div>
+
+                    <div><span class="text-gray-500 text-xs block">Kuantiti</span><span class="font-bold text-blue-400 text-lg">${order.qty} Pcs</span></div>
+                    <div><span class="text-gray-500 text-xs block">Harga Jual / Pcs</span><span class="font-bold text-white">${window.formatRp(order.price || 0)}</span></div>
+                    
+                    <div class="bg-red-900/20 p-2 rounded border border-red-900/50">
+                        <span class="text-red-400 text-xs block">Total Biaya Produksi</span>
+                        <span class="font-bold text-red-400">${window.formatRp(totalCost)}</span>
+                        <span class="text-xs text-gray-500 block">(@ ${window.formatRp(order.cost || 0)})</span>
+                    </div>
+                    <div class="bg-green-900/20 p-2 rounded border border-green-900/50">
+                        <span class="text-green-400 text-xs block">Total Profit</span>
+                        <span class="font-bold text-green-400 text-xl">${window.formatRp(order.profit || 0)}</span>
+                    </div>
+
+                    <div class="col-span-2 bg-yellow-900/20 p-3 rounded border border-yellow-900/50 flex justify-between items-center">
+                        <span class="text-yellow-400 text-xs font-bold uppercase">Down Payment (DP)</span>
+                        <span class="font-bold text-yellow-400 text-lg">${window.formatRp(order.dp || 0)}</span>
+                    </div>
+
+                    <div class="col-span-2 bg-[#1a1a1a] p-3 rounded border border-gray-800 flex justify-between items-center mt-[-8px]">
+                        <span class="text-gray-400 text-xs font-bold uppercase">Sisa Pembayaran (Prod - DP)</span>
+                        <span class="font-bold text-white text-lg">${window.formatRp(sisaPembayaran)}</span>
+                    </div>
+
+                    <div class="col-span-2">
+                        <span class="text-gray-500 text-xs block">Keterangan</span>
+                        <div class="text-gray-300 bg-black p-2 rounded">${order.note || '-'}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('detail-content').innerHTML = html;
+            document.getElementById('modal-detail').classList.remove('hidden');
+        };
+
+        window.exportExcel = () => {
+            const data = window.getFilteredOrders();
+            if(data.length === 0) return alert("Tidak ada data untuk diexport!");
+
+            const exportData = data.map(o => {
+                const totalCost = (o.cost || 0) * (o.qty || 0);
+                const dp = o.dp || 0;
+                return {
+                    "Tanggal": o.date, "Nama Pemesan": o.name, "Alamat": o.address, "No WhatsApp": o.wa,
+                    "Kuantiti (Pcs)": o.qty, "Biaya Produksi/Pcs": o.cost, "Total Biaya Produksi": totalCost,
+                    "Harga Jual/Pcs": o.price, "Down Payment (DP)": dp, "Sisa Pembayaran": totalCost - dp,
+                    "Total Profit": o.profit, "Status": o.status, "Keterangan": o.note
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Laporan Keuangan");
+            
+            const monthText = document.getElementById('filter-month').options[document.getElementById('filter-month').selectedIndex].text;
+            const yearText = document.getElementById('filter-year').value;
+            XLSX.writeFile(wb, `BONSSA_FINANCE_${monthText}_${yearText}.xlsx`);
+        };
+
+        window.renderCharts = () => {
+            const ctxMain = document.getElementById('mainChart').getContext('2d');
+            const ctxSimple = document.getElementById('simpleChart').getContext('2d');
+            const y = document.getElementById('filter-year').value;
+            const targetYear = y === 'all' ? new Date().getFullYear() : parseInt(y);
+
+            let monthlyProfits = new Array(12).fill(0);
+            let monthlyExpenses = new Array(12).fill(0);
+
+            const userOrders = window.orders.filter(o => o.userId === window.currentUser.username && new Date(o.date).getFullYear() === targetYear);
+            userOrders.forEach(o => {
+                const m = new Date(o.date).getMonth();
+                monthlyProfits[m] += parseFloat(o.profit || 0);
+                monthlyExpenses[m] += (parseFloat(o.cost || 0) * parseInt(o.qty || 0));
+            });
+
+            if(window.mainChartInstance) window.mainChartInstance.destroy();
+            if(window.simpleChartInstance) window.simpleChartInstance.destroy();
+
+            window.mainChartInstance = new Chart(ctxMain, {
+                type: 'bar',
+                data: {
+                    labels: window.months.map(m => m.substring(0,3)),
+                    datasets: [
+                        { type: 'line', label: 'Trend Profit', data: monthlyProfits, borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.2)', borderWidth: 3, tension: 0.4, fill: true, yAxisID: 'y' },
+                        { type: 'bar', label: 'Total Profit', data: monthlyProfits, backgroundColor: '#3b82f6', borderRadius: 6, barPercentage: 0.6, yAxisID: 'y' },
+                        { type: 'bar', label: 'Total Pengeluaran', data: monthlyExpenses, backgroundColor: '#ef4444', borderRadius: 6, barPercentage: 0.6, yAxisID: 'y' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#9ca3af' } } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', callback: val => 'Rp ' + (val / 1000000) + 'M' } }
+                    }
+                }
+            });
+
+            window.simpleChartInstance = new Chart(ctxSimple, {
+                type: 'bar',
+                data: {
+                    labels: window.months.map(m => m.substring(0,3)),
+                    datasets: [
+                        { type: 'line', label: 'Trend Profit', data: monthlyProfits, borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.2)', borderWidth: 2, tension: 0.4, fill: true },
+                        { type: 'bar', label: 'Profit', data: monthlyProfits, backgroundColor: '#3b82f6', borderRadius: 4, barPercentage: 0.5 },
+                        { type: 'bar', label: 'Pengeluaran', data: monthlyExpenses, backgroundColor: '#ef4444', borderRadius: 4, barPercentage: 0.5 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 10 } } } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 9 } } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 9 }, callback: val => (val / 1000000) + 'M' } }
+                    }
+                }
+            });
+        };
+
+        // --- ADMIN PANEL LOGIC ---
+        window.renderAdminUsers = () => {
+            const tbody = document.getElementById('admin-user-list');
+            let html = '';
+            
+            if (!window.users || window.users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500 font-bold">Belum ada data user yang terdaftar.</td></tr>';
+                return;
+            }
+            
+            window.users.forEach(u => {
+                const statusColor = u.isActive ? 'text-green-500' : 'text-red-500';
+                const statusText = u.isActive ? 'Aktif' : 'Non-Aktif';
+                const toggleBtn = u.isActive 
+                    ? `<button onclick="window.toggleUserStatus('${u.username}')" class="text-yellow-500 hover:text-yellow-400 p-2" title="Non-Aktifkan"><i class="fas fa-ban"></i></button>`
+                    : `<button onclick="window.toggleUserStatus('${u.username}')" class="text-green-500 hover:text-green-400 p-2" title="Aktifkan"><i class="fas fa-check-circle"></i></button>`;
+
+                const waText = encodeURIComponent(`Halo ${u.name || 'User'}, ini detail akun aplikasi Bonssa Finance Anda.\n\nUsername: ${u.username}\nPassword: ${u.password}`);
+                
+                html += `
+                    <tr class="hover:bg-gray-800/30">
+                        <td class="p-3 font-bold text-white">${u.name || '-'}</td>
+                        <td class="p-3 text-blue-400">${u.username || '-'}</td>
+                        <td class="p-3 text-gray-400">${u.email || '-'}</td>
+                        <td class="p-3 text-gray-400 font-mono tracking-widest">${u.password || '-'}</td>
+                        <td class="p-3 text-center font-bold ${statusColor}">${statusText}</td>
+                        <td class="p-3 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <a href="https://wa.me/${window.formatWA(u.wa)}?text=${waText}" target="_blank" class="text-green-400 hover:text-green-300 p-2"><i class="fab fa-whatsapp text-lg"></i></a>
+                                <button onclick="window.editAdminUser('${u.username}')" class="text-blue-400 hover:text-blue-300 p-2"><i class="fas fa-edit"></i></button>
+                                ${toggleBtn}
+                                <button onclick="window.deleteAdminUser('${u.username}')" class="text-red-500 hover:text-red-400 p-2"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        };
+
+        window.toggleUserStatus = async (username) => {
+            const user = window.users.find(u => u.username === username);
+            if(user) {
+                user.isActive = !user.isActive;
+                await window.saveToDB('bonssa_users', username, user);
+            }
+        };
+
+        window.deleteAdminUser = async (username) => {
+            if(confirm(`Yakin ingin menghapus user ${username}?`)) {
+                await window.deleteFromDB('bonssa_users', username);
+                if(confirm("Hapus seluruh data pemesanan milik user ini juga?")) {
+                    const userOrders = window.orders.filter(o => o.userId === username);
+                    for (let order of userOrders) {
+                        await window.deleteFromDB('bonssa_orders', order.id);
+                    }
+                }
+            }
+        };
+
+        window.editAdminUser = (username) => {
+            const user = window.users.find(u => u.username === username);
+            if(!user) return;
+            document.getElementById('u-original-username').value = user.username || '';
+            document.getElementById('u-name').value = user.name || '';
+            document.getElementById('u-wa').value = user.wa || '';
+            document.getElementById('u-email').value = user.email || '';
+            document.getElementById('u-user').value = user.username || '';
+            document.getElementById('u-pass').value = user.password || '';
+            document.getElementById('modal-user').classList.remove('hidden');
+        };
+
+        window.saveAdminUser = async (e) => {
+            e.preventDefault();
+            const originalUser = document.getElementById('u-original-username').value;
+            const user = window.users.find(u => u.username === originalUser);
+            if(user) {
+                user.name = document.getElementById('u-name').value;
+                user.wa = document.getElementById('u-wa').value;
+                user.email = document.getElementById('u-email').value;
+                user.password = document.getElementById('u-pass').value;
+                await window.saveToDB('bonssa_users', originalUser, user);
+                window.closeModal('modal-user');
+                alert('Data user berhasil diupdate!');
+            }
+        };
+    </script>
+</body>
+</html>
